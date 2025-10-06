@@ -10,42 +10,73 @@ interface DominoTile {
   equation?: string;
 }
 
-function generateDominoTiles(): DominoTile[] {
-  const tiles: DominoTile[] = [];
+function generateDominoSet(): { playerTiles: DominoTile[], aiTiles: DominoTile[], boardTile: DominoTile } {
+  const values = [3, 5, 7, 8, 10, 12, 15, 18, 20];
+  const allTiles: DominoTile[] = [];
   let id = 0;
   
-  for (let i = 0; i < 6; i++) {
-    const answer = Math.floor(Math.random() * 20) + 1;
-    const ops = ['+', '-', '×'];
+  const createTile = (leftValue: number, rightValue: number): DominoTile => {
+    const ops = ['+', '-', '×', '÷'];
     const op = ops[Math.floor(Math.random() * ops.length)];
     
-    let num1, num2;
+    let num1: number, num2: number, equation: string;
     if (op === '+') {
-      num1 = Math.floor(Math.random() * answer);
-      num2 = answer - num1;
+      num1 = Math.floor(Math.random() * leftValue);
+      num2 = leftValue - num1;
+      equation = `${num1}+${num2}`;
     } else if (op === '-') {
-      num1 = answer + Math.floor(Math.random() * 10);
-      num2 = num1 - answer;
+      num2 = Math.floor(Math.random() * Math.min(10, leftValue));
+      num1 = leftValue + num2;
+      equation = `${num1}-${num2}`;
+    } else if (op === '×') {
+      const factors = [];
+      for (let i = 2; i <= 10; i++) {
+        if (leftValue % i === 0) factors.push(i);
+      }
+      num2 = factors.length > 0 ? factors[Math.floor(Math.random() * factors.length)] : 1;
+      num1 = leftValue / num2;
+      equation = `${num1}×${num2}`;
     } else {
-      num2 = Math.floor(Math.random() * 5) + 1;
-      num1 = answer / num2;
+      num2 = Math.floor(Math.random() * 5) + 2;
+      num1 = leftValue * num2;
+      equation = `${num1}÷${num2}`;
     }
     
-    tiles.push({
+    return {
       id: id++,
-      left: answer,
-      right: Math.floor(Math.random() * 20) + 1,
-      equation: `${num1}${op}${num2}`,
-    });
+      left: leftValue,
+      right: rightValue,
+      equation,
+    };
+  };
+  
+  const usedPairs = new Set<string>();
+  
+  while (allTiles.length < 20) {
+    const left = values[Math.floor(Math.random() * values.length)];
+    const right = values[Math.floor(Math.random() * values.length)];
+    const pairKey = `${left}-${right}`;
+    
+    if (!usedPairs.has(pairKey)) {
+      usedPairs.add(pairKey);
+      allTiles.push(createTile(left, right));
+    }
   }
   
-  return tiles;
+  const shuffled = allTiles.sort(() => Math.random() - 0.5);
+  
+  return {
+    boardTile: shuffled[0],
+    playerTiles: shuffled.slice(1, 8),
+    aiTiles: shuffled.slice(8, 15),
+  };
 }
 
 export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () => void; gameMode?: "solo" | "multiplayer" }) {
-  const [playerTiles] = useState<DominoTile[]>(generateDominoTiles().slice(0, 5));
-  const [aiTiles] = useState<DominoTile[]>(generateDominoTiles().slice(5, 10));
-  const [board, setBoard] = useState<DominoTile[]>([generateDominoTiles()[0]]);
+  const [gameSet] = useState(() => generateDominoSet());
+  const [playerTiles, setPlayerTiles] = useState<DominoTile[]>(gameSet.playerTiles);
+  const [aiTiles, setAiTiles] = useState<DominoTile[]>(gameSet.aiTiles);
+  const [board, setBoard] = useState<DominoTile[]>([gameSet.boardTile]);
   const [score, setScore] = useState(0);
   const [aiScore, setAiScore] = useState(0);
   const [selectedTile, setSelectedTile] = useState<number | null>(null);
@@ -60,29 +91,37 @@ export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () =
   const placeTile = (tile: DominoTile, isAI = false) => {
     if (!canPlaceTile(tile)) return;
     
-    const leftEnd = board[0].left;
-    const rightEnd = board[board.length - 1].right;
-    
-    if (tile.left === rightEnd) {
-      setBoard([...board, tile]);
-    } else if (tile.right === leftEnd) {
-      setBoard([tile, ...board]);
-    }
+    setBoard(currentBoard => {
+      const leftEnd = currentBoard[0].left;
+      const rightEnd = currentBoard[currentBoard.length - 1].right;
+      
+      if (tile.left === rightEnd) {
+        return [...currentBoard, tile];
+      } else if (tile.right === leftEnd) {
+        return [tile, ...currentBoard];
+      }
+      return currentBoard;
+    });
     
     if (isAI) {
       setAiScore(prev => prev + 15);
+      setAiTiles(prev => prev.filter(t => t.id !== tile.id));
     } else {
       setScore(prev => prev + 15);
+      setPlayerTiles(prev => prev.filter(t => t.id !== tile.id));
     }
     setSelectedTile(null);
     
     if (gameMode === "solo" && !isAI) {
       setIsPlayerTurn(false);
       setTimeout(() => {
-        const validAiTile = aiTiles.find(t => canPlaceTile(t));
-        if (validAiTile) {
-          placeTile(validAiTile, true);
-        }
+        setAiTiles(currentAiTiles => {
+          const validAiTile = currentAiTiles.find(t => canPlaceTile(t));
+          if (validAiTile) {
+            placeTile(validAiTile, true);
+          }
+          return currentAiTiles;
+        });
         setIsPlayerTurn(true);
       }, 1500);
     }
