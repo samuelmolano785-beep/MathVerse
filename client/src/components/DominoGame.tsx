@@ -44,9 +44,12 @@ function generateDominoTiles(): DominoTile[] {
 
 export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () => void; gameMode?: "solo" | "multiplayer" }) {
   const [playerTiles] = useState<DominoTile[]>(generateDominoTiles().slice(0, 5));
+  const [aiTiles] = useState<DominoTile[]>(generateDominoTiles().slice(5, 10));
   const [board, setBoard] = useState<DominoTile[]>([generateDominoTiles()[0]]);
   const [score, setScore] = useState(0);
+  const [aiScore, setAiScore] = useState(0);
   const [selectedTile, setSelectedTile] = useState<number | null>(null);
+  const [isPlayerTurn, setIsPlayerTurn] = useState(true);
 
   const canPlaceTile = (tile: DominoTile) => {
     const leftEnd = board[0].left;
@@ -54,7 +57,7 @@ export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () =
     return tile.left === rightEnd || tile.right === leftEnd;
   };
 
-  const placeTile = (tile: DominoTile) => {
+  const placeTile = (tile: DominoTile, isAI = false) => {
     if (!canPlaceTile(tile)) return;
     
     const leftEnd = board[0].left;
@@ -66,8 +69,23 @@ export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () =
       setBoard([tile, ...board]);
     }
     
-    setScore(prev => prev + 15);
+    if (isAI) {
+      setAiScore(prev => prev + 15);
+    } else {
+      setScore(prev => prev + 15);
+    }
     setSelectedTile(null);
+    
+    if (gameMode === "solo" && !isAI) {
+      setIsPlayerTurn(false);
+      setTimeout(() => {
+        const validAiTile = aiTiles.find(t => canPlaceTile(t));
+        if (validAiTile) {
+          placeTile(validAiTile, true);
+        }
+        setIsPlayerTurn(true);
+      }, 1500);
+    }
   };
 
   return (
@@ -81,8 +99,13 @@ export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () =
             <Badge variant={gameMode === "solo" ? "secondary" : "default"} className="text-sm px-3 py-1">
               {gameMode === "solo" ? "🤖 vs IA" : "👥 Multijugador"}
             </Badge>
+            {gameMode === "solo" && (
+              <Badge variant="outline" className="text-sm px-3 py-1">
+                <span className="font-mono">IA: {aiScore}</span>
+              </Badge>
+            )}
             <Badge variant="secondary" className="text-lg px-4 py-2">
-              <span className="font-mono">Puntos: {score}</span>
+              <span className="font-mono">Tú: {score}</span>
             </Badge>
           </div>
         </div>
@@ -122,7 +145,7 @@ export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () =
 
         <Card className="p-6">
           <div className="mb-4 text-sm text-muted-foreground text-center">
-            Tus Fichas
+            Tus Fichas {gameMode === "solo" && !isPlayerTurn && "(Esperando turno de IA...)"}
           </div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {playerTiles.map((tile) => {
@@ -130,10 +153,11 @@ export default function DominoGame({ onBack, gameMode = "solo" }: { onBack: () =
               return (
                 <button
                   key={tile.id}
-                  onClick={() => canPlace && placeTile(tile)}
+                  onClick={() => canPlace && isPlayerTurn && placeTile(tile)}
+                  disabled={!isPlayerTurn || !canPlace}
                   className={`
                     bg-card border-2 rounded-lg p-4 transition-all
-                    ${canPlace 
+                    ${canPlace && isPlayerTurn
                       ? 'border-primary hover-elevate active-elevate-2 cursor-pointer' 
                       : 'border-muted opacity-50 cursor-not-allowed'
                     }
