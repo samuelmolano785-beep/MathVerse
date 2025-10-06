@@ -41,7 +41,7 @@ function generateMathProblem(targetNumber: number): { question: string; answer: 
   return operations[Math.floor(Math.random() * operations.length)];
 }
 
-export default function BingoGame({ onBack }: { onBack: () => void }) {
+export default function BingoGame({ onBack, gameMode = "solo" }: { onBack: () => void; gameMode?: "solo" | "multiplayer" }) {
   const [card, setCard] = useState<BingoCell[][]>(generateBingoCard());
   const [currentNumber, setCurrentNumber] = useState<number | null>(null);
   const [currentProblem, setCurrentProblem] = useState<{ question: string; answer: number } | null>(null);
@@ -110,9 +110,14 @@ export default function BingoGame({ onBack }: { onBack: () => void }) {
           <Button variant="outline" onClick={onBack} data-testid="button-back">
             ← Volver
           </Button>
-          <Badge variant="secondary" className="text-lg px-4 py-2">
-            <span className="font-mono">Puntos: {score}</span>
-          </Badge>
+          <div className="flex items-center gap-4">
+            <Badge variant={gameMode === "solo" ? "secondary" : "default"} className="text-sm px-3 py-1">
+              {gameMode === "solo" ? "🤖 vs IA" : "👥 Multijugador"}
+            </Badge>
+            <Badge variant="secondary" className="text-lg px-4 py-2">
+              <span className="font-mono">Puntos: {score}</span>
+            </Badge>
+          </div>
         </div>
 
         {gameWon && (

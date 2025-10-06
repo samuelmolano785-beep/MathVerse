@@ -55,7 +55,7 @@ function generateProblem(difficulty: string): MathProblem {
   return { question, answer, options };
 }
 
-export default function SnakeGame({ onBack }: { onBack: () => void }) {
+export default function SnakeGame({ onBack, gameMode = "solo" }: { onBack: () => void; gameMode?: "solo" | "multiplayer" }) {
   const [snake, setSnake] = useState<Position[]>([{ x: 7, y: 7 }]);
   const [direction, setDirection] = useState<Direction>("RIGHT");
   const [food, setFood] = useState<Position>({ x: 10, y: 10 });
@@ -142,6 +142,9 @@ export default function SnakeGame({ onBack }: { onBack: () => void }) {
             ← Volver
           </Button>
           <div className="flex items-center gap-4">
+            <Badge variant={gameMode === "solo" ? "secondary" : "default"} className="text-sm px-3 py-1">
+              {gameMode === "solo" ? "🤖 vs IA" : "👥 Multijugador"}
+            </Badge>
             <Badge variant="secondary" className="text-lg px-4 py-2">
               <span className="font-mono">Puntos: {score}</span>
             </Badge>
