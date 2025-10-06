@@ -21,11 +21,11 @@ export default function HomePage({ onSelectGame }: HomePageProps) {
           </div>
           
           <h1 className="text-5xl md:text-7xl font-display font-bold mb-6 bg-gradient-to-r from-chart-1 via-chart-4 to-chart-3 bg-clip-text text-transparent">
-            Parque Matemático
+            Numix
           </h1>
           
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto mb-8">
-            Descubre la diversión de las matemáticas con juegos interactivos educativos
+            Tu parque matemático donde aprendes jugando con amigos o contra la IA
           </p>
 
           <div className="flex flex-wrap gap-4 justify-center text-sm text-muted-foreground">
